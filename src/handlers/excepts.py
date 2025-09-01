@@ -1,22 +1,24 @@
-import pathlib, json  # noqa: E401
+from aiogram import BaseMiddleware
 import logging
-from aiogram import Bot, types
+import pathlib
+import json
 
 CONFIG = json.load(open(pathlib.Path.cwd().joinpath('src/config.json')))
 
+class ErrorLoggingMiddleware(BaseMiddleware):
+    async def __call__(self, handler, event, data):
+        try:
+            return await handler(event, data)
+        except Exception as e:
+            bot = data.get('bot')
+            update = event
 
-async def on_err(event: types.Update, exception: Exception):
-    bot = Bot.get_current()
+            # уведомляем администраторов
+            for admin in CONFIG['ADMINS']:
+                await bot.send_message(admin, f"Error: {e}")
 
-    # notifies the admins
-    for admin in CONFIG['ADMINS']:
-        await bot.send_message(
-            admin, f'{exception} ocurred on event: {event}'
-        )
+            # логируем ошибку
+            logging.critical(f"Error occurred: {e}", exc_info=True)
 
-    # logs the error in the logger
-    logging.critical(
-        f'<{exception}> ocurred on event: {event}'
-    )
-
-    return True
+            # не пробрасываем ошибку дальше
+            return True

@@ -70,22 +70,50 @@ def tree_display(input_dict: dict, depth: int = 0) -> str:
 
 
 def clean_message(message: types.Message) -> dict:
-    dict_message = message.to_python()
+    clean_dict = {}
+    if message.from_user:
+        clean_dict['from'] = {
+            'id': message.from_user.id,
+            'first_name': message.from_user.first_name,
+            'last_name': message.from_user.last_name,
+            'username': message.from_user.username,
+            'language_code': message.from_user.language_code
+        }
 
-    for key in list(dict_message.keys()):
-        if key == 'forward_from':
-            del dict_message[key]['is_bot']
-            continue
-        if key == 'from':
-            del dict_message[key]['is_bot']
-            continue
-        if key == 'text':
-            continue
+    if message.forward_from:
+        clean_dict['forward_from'] = {
+            'id': message.forward_from.id,
+            'first_name': message.forward_from.first_name,
+            'last_name': message.forward_from.last_name,
+            'username': message.forward_from.username,
+            'language_code': message.forward_from.language_code
+        }
 
-        del dict_message[key]
+    clean_dict['text'] = message.text
 
-    return dict_message
+    return clean_dict
 
 
-def time_format(unix_time: int, fmt='%Y-%m-%d') -> str:
-    return datetime.utcfromtimestamp(unix_time).strftime(fmt)
+from datetime import datetime
+
+def time_format(value, fmt='%Y-%m-%d') -> str:
+    """
+    Преобразует входное значение (timestamp в секундах/миллисекундах или ISO-дату)
+    в строку с датой указанного формата.
+    """
+    if isinstance(value, str):
+        # Если это уже строка формата "YYYY-MM-DD"
+        try:
+            dt = datetime.strptime(value, "%Y-%m-%d")
+        except ValueError:
+            return value  # если строка в другом формате — возвращаем как есть
+    elif isinstance(value, (int, float)):
+        # Если это число
+        # Проверим: миллисекунды или секунды
+        if value > 1e12:  # миллисекунды
+            value = value / 1000
+        dt = datetime.fromtimestamp(value)
+    else:
+        raise TypeError(f"Unsupported type for time_format: {type(value)}")
+
+    return dt.strftime(fmt)
