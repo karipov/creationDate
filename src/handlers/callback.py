@@ -14,12 +14,11 @@ REPLIES = json.load(open(pathlib.Path.cwd().joinpath('src/ui/replies.json')))
 interpolation = Function()
 
 
-async def button_lang(query: types.CallbackQuery):
+async def button_lang(query: types.CallbackQuery, bot: Bot):
     user, _ = User.get_or_create(
         user_id=query.from_user.id,
         defaults={'language': 'en'}
     )
-    bot = Bot.get_current()
 
     # bad clients can send arbitrary callback data
     if getattr(query, 'data', None) not in REPLIES['LANGS']:
@@ -34,6 +33,7 @@ async def button_lang(query: types.CallbackQuery):
         message_id=query.message.message_id,
         chat_id=query.from_user.id
     )
+
 
 
 async def query_with_age(query: types.InlineQuery):

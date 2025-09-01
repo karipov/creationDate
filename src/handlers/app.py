@@ -31,8 +31,9 @@ async def reply_with_age(message: types.Message):
 
         # interpolate the date
         date = time_format(
-            unix_time=interpolation.func(int(value['id']))
-        )
+            interpolation.func(int(value['id']))
+            )
+
         clean[key]['registered'] = date
 
     escaped = escape_dict(clean)

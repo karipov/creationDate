@@ -4,15 +4,22 @@ Service messages for commands such as /help and /start
 import json, pathlib  # noqa: E401
 from aiogram import types
 from process.database import User
-
+from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 REPLIES = json.load(open(pathlib.Path.cwd().joinpath('src/ui/replies.json')))
-LANG_KEY = types.InlineKeyboardMarkup(row_width=3)
-LANG_KEY.add(
-    *(types.InlineKeyboardButton(t, callback_data=d) for t, d in zip(
-        REPLIES['LANGS_NAMES'], REPLIES['LANGS']
-    ))
+builder = InlineKeyboardBuilder()
+builder.row(
+    *(types.InlineKeyboardButton(text=t, callback_data=d) for t, d in zip(REPLIES['LANGS_NAMES'], REPLIES['LANGS']))
 )
+builder.adjust(3)
+
+LANG_KEY = builder.as_markup()
+# LANG_KEY = types.InlineKeyboardMarkup(row_width=3)
+# LANG_KEY.add(
+#     *(types.InlineKeyboardButton(t, callback_data=d) for t, d in zip(
+#         REPLIES['LANGS_NAMES'], REPLIES['LANGS']
+#     ))
+# )
 
 
 async def start(message: types.Message):

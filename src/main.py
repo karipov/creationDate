@@ -1,3 +1,4 @@
+import asyncio
 from pathlib import Path
 import logging
 import json
@@ -5,18 +6,16 @@ import json
 from handlers import admin, service, callback, app, excepts
 from middles import userbot
 
-from aiogram import Bot, Dispatcher, executor
-from aiogram.utils.exceptions import TelegramAPIError
+from aiogram import Bot, Dispatcher
+from aiogram.filters import Command
 from telethon import TelegramClient
 import colorlog
-
 
 # CONSTANTS
 CONFIG = json.load(open(Path.cwd().joinpath('src/config.json')))
 
-
 # LOGGING SETUP
-logger = logging.getLogger()  # gets root logger
+logger = logging.getLogger()
 logger.setLevel(logging.DEBUG)
 formatter = colorlog.ColoredFormatter(
     '%(log_color)s%(asctime)s - %(name)s - %(message)s'
@@ -38,10 +37,8 @@ err_file = logging.FileHandler(Path.cwd().joinpath(CONFIG['LOG']['ERR']))
 err_file.setLevel(logging.WARNING)
 err_file.setFormatter(formatter)
 
-[logger.addHandler(handler) for handler in [
-    console, debug_file, info_file, err_file
-]]
-
+for handler in [console, debug_file, info_file, err_file]:
+    logger.addHandler(handler)
 
 # OBJECT INSTANTIATION
 bot = Bot(token=CONFIG['AIOGRAM']['TOKEN'])
@@ -53,32 +50,34 @@ client = TelegramClient(
 )
 client.start()
 
-
 # MIDDLEWARE
 middle = userbot.UserBot(client=client)
 middle.add_func(app.username_reply)
 
-
 # HANDLERS
-dp.register_message_handler(
-    admin.stats, commands=['stats'], user_id=CONFIG['ADMINS']
+dp.message.register(
+    admin.stats,
+    Command(commands=["stats"]),
+    lambda message: message.from_user.id in CONFIG['ADMINS']
 )
-dp.register_message_handler(service.start, commands=['start'])
-dp.register_message_handler(service.lang, commands=['lang'])
-dp.register_message_handler(service.help, commands=['help'])
-dp.register_message_handler(service.credits, commands=['credits'])
-dp.register_message_handler(
+dp.message.register(service.start, Command(commands=['start']))
+dp.message.register(service.lang, Command(commands=['lang']))
+dp.message.register(service.help, Command(commands=['help']))
+dp.message.register(service.credits, Command(commands=['credits']))
+dp.message.register(
     middle.username_reply,
-    lambda m: any([x.type == 'mention' for x in m.entities])
+    lambda m: any(x.type == 'mention' for x in (m.entities or []))
 )
-dp.register_message_handler(app.reply_with_age)
+dp.message.register(app.reply_with_age)
 
-dp.register_callback_query_handler(callback.button_lang)
-dp.register_inline_handler(callback.query_with_age)
+dp.callback_query.register(callback.button_lang)
+dp.inline_query.register(callback.query_with_age)
+dp.update.outer_middleware(excepts.ErrorLoggingMiddleware())
 
-dp.register_errors_handler(excepts.on_err, exception=TelegramAPIError)
+
+async def main():
+    await dp.start_polling(bot, skip_updates=True)
 
 
-# DISPATCH
 if __name__ == '__main__':
-    executor.start_polling(dp, skip_updates=True)
+    asyncio.run(main())

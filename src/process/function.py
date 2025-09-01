@@ -17,7 +17,8 @@ class Function:
             data = json.load(string_data)
 
         x_data = np.array(list(map(int, data.keys())))
-        y_data = np.array(list(data.values()))
+        y_data = np.array(list(data.values()), dtype=float)
+        # y_data = np.array(list(data.values()))
 
         return (x_data, y_data)
 
